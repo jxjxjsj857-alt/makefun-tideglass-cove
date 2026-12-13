@@ -19,6 +19,28 @@ import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
 
+// Tideglass Cove hand-in identity: the three castable spots, in the order
+// keys 1/2/3 select them in game, with the depth band each one fishes.
+const COVE_TITLE = 'Tideglass Cove';
+const COVE_VERSION = '1.0.0';
+const COVE_SPOTS: ReadonlyArray<{ name: string; depthMetres: number; wariness: number }> = [
+  { name: 'Sunny Shallows', depthMetres: 4, wariness: 0.2 },
+  { name: 'Kelp Forest', depthMetres: 11, wariness: 0.55 },
+  { name: 'Deep Drop', depthMetres: 26, wariness: 0.85 },
+];
+const COVE_SPECIES_COUNT = 14;
+const TENSION_SWEET_SPOT = { low: 34, high: 88 } as const;
+
+function coveHandInLine(): string {
+  const deepest = COVE_SPOTS.reduce((a, b) => (b.depthMetres > a.depthMetres ? b : a));
+  const spotNames = COVE_SPOTS.map((spot) => spot.name).join(' / ');
+  return (
+    `${COVE_TITLE} v${COVE_VERSION}: ${COVE_SPOTS.length} spots (${spotNames}), ` +
+    `${COVE_SPECIES_COUNT} species, deepest ${deepest.name} at ${deepest.depthMetres} m, ` +
+    `reel sweet spot ${TENSION_SWEET_SPOT.low}-${TENSION_SWEET_SPOT.high} tension`
+  );
+}
+
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
@@ -43,6 +65,7 @@ try {
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
+  console.log(`hand-in ready — ${coveHandInLine()}`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
